@@ -17,7 +17,9 @@ def login(payload: LoginIn, request: Request, response: Response, users: Users) 
     settings = get_settings()
     throttle: LoginThrottle = request.app.state.login_throttle
     # Por IP y correo: si fuera solo por correo, cualquiera que lo conozca bloquearía al dueño.
-    key = f"{request.client.host if request.client else ''}|{payload.email}"
+    trusted = request.headers.get(settings.client_ip_header) if settings.client_ip_header else None
+    ip = trusted or (request.client.host if request.client else "")
+    key = f"{ip}|{payload.email}"
     if throttle.is_locked(key):
         return problem(429, "Demasiados intentos", "Espera unos minutos antes de volver a intentar")
     user = authenticate(users, payload.email, payload.password)

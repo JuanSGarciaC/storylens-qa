@@ -1,5 +1,7 @@
+import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app.application.auth import ensure_owner
 from app.config import get_settings
@@ -48,6 +50,23 @@ def test_failures_from_one_ip_do_not_lock_the_owner_out_elsewhere(anon_client: T
 
     assert login(attacker).status_code == 429
     assert login(anon_client).status_code == 200  # el dueño, desde su IP, sigue entrando
+
+
+def test_forged_forwarded_for_does_not_bypass_the_lock(
+    anon_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Como en producción: uvicorn detrás de un proxy, y un atacante que cambia X-Forwarded-For."""
+    monkeypatch.setattr(get_settings(), "client_ip_header", "True-Client-IP")
+    proxied = TestClient(ProxyHeadersMiddleware(anon_client.app, trusted_hosts="*"))
+    codes = [
+        proxied.post(
+            "/api/v1/auth/login",
+            json={"email": EMAIL, "password": "mala"},
+            headers={"X-Forwarded-For": f"198.51.100.{n}", "True-Client-IP": "203.0.113.9"},
+        ).status_code
+        for n in range(6)
+    ]
+    assert codes == [401] * 5 + [429]
 
 
 def test_tampered_cookie_is_anonymous(anon_client: TestClient) -> None:
