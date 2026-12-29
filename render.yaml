@@ -19,5 +19,7 @@ services:
         generateValue: true
       - key: COOKIE_SECURE
         value: "true"
+      - key: CLIENT_IP_HEADER
+        value: True-Client-IP
       - key: APP_ENV
         value: production

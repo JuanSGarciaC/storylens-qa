@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     session_secret: str | None = Field(default=None, repr=False)
     session_ttl_hours: int = 12
     cookie_secure: bool = False
+    # Cabecera con la IP real del cliente que fija el proxy del host (en Render: True-Client-IP).
+    # X-Forwarded-For no sirve: el cliente puede falsearla y saltarse el bloqueo del login.
+    client_ip_header: str = ""
     # Crea el proyecto de demostración (solo lectura) al arrancar si no existe.
     seed_demo: bool = True
     # Aplica las migraciones de Alembic al arrancar (si es False, crea las tablas sin historial).

@@ -60,7 +60,8 @@ Decisiones que lo hacen funcionar gratis:
 - **Gemini.** No está activo en producción. Para activarlo: clave de capa gratuita, sin
   facturación, en `GEMINI_API_KEY` y `GEMINI_MODEL` del servicio. La demo pública nunca usa IA.
 - **Variables en producción:** `DATABASE_URL`, `OWNER_EMAIL`, `OWNER_PASSWORD`,
-  `SESSION_SECRET` y `COOKIE_SECURE=true` (ya en `render.yaml`).
+  `SESSION_SECRET`, `COOKIE_SECURE=true` y `CLIENT_IP_HEADER=True-Client-IP` (las dos últimas ya en
+  `render.yaml`).
 
 ## Documentación de la API
 

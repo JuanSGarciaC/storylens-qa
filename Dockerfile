@@ -29,5 +29,6 @@ VOLUME ["/data"]
 EXPOSE 8000
 
 # Los secretos (GEMINI_API_KEY, OWNER_*, SESSION_SECRET) llegan por variables de entorno: nunca en la imagen.
-# --proxy-headers: detrás del proxy del host, la IP real del cliente llega en X-Forwarded-For.
+# --proxy-headers: conserva el esquema https del proxy. La IP que deduce de X-Forwarded-For es falseable:
+# el bloqueo del login usa CLIENT_IP_HEADER.
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips='*'"]
