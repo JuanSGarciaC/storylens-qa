@@ -25,6 +25,10 @@ def owner_flow(client: TestClient) -> None:
     ok(client.post(f"{api}/auth/login", json=credentials))
     project = f"{api}/projects/" + ok(client.post(f"{api}/projects", json={"name": "CI"}))["id"]
 
+    # PostgreSQL rechaza el carácter NUL: es un dato no válido, no un error del servidor.
+    nul = client.post(f"{api}/projects", json={"name": "a\x00b"})
+    assert nul.status_code == 422, nul.text
+
     job = ok(client.post(f"{project}/import-jobs", files={"file": ("jira.csv", CSV)}))
     deadline = time.monotonic() + 30
     while job["status"] in ("queued", "running") and time.monotonic() < deadline:

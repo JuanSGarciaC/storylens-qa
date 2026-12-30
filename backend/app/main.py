@@ -7,6 +7,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from sqlalchemy import Engine
+from sqlalchemy.exc import DataError
 from sqlmodel import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -129,6 +130,12 @@ def create_app() -> FastAPI:
     @app.exception_handler(InvalidSessionDataError)
     async def invalid_session_data(_: Request, exc: InvalidSessionDataError) -> JSONResponse:
         return problem(422, "Datos de la sesión no válidos", str(exc))
+
+    @app.exception_handler(DataError)
+    @app.exception_handler(UnicodeEncodeError)
+    async def unstorable_data(_: Request, __: Exception) -> JSONResponse:
+        """Un NUL (PostgreSQL no lo guarda, SQLite sí) o un sustituto Unicode suelto."""
+        return problem(422, "Datos no válidos", "Contienen caracteres que no se pueden guardar.")
 
     @app.exception_handler(AIUnavailableError)
     async def ai_unavailable(_: Request, exc: AIUnavailableError) -> JSONResponse:
