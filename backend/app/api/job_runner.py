@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 JobLauncher = Callable[[str], None]
 
 _running: set[str] = set()
+_again: set[str] = set()  # reintentos pedidos mientras el hilo anterior aún terminaba
 _lock = threading.Lock()
 
 
@@ -26,6 +27,7 @@ def run_now(job_id: str) -> None:
     """Procesa el trabajo con su propia sesión de base de datos."""
     with _lock:
         if job_id in _running:
+            _again.add(job_id)
             return
         _running.add(job_id)
     try:
@@ -42,6 +44,10 @@ def run_now(job_id: str) -> None:
     finally:
         with _lock:
             _running.discard(job_id)
+            again = job_id in _again
+            _again.discard(job_id)
+    if again:
+        run_now(job_id)  # si ya no está en cola, run_job no hace nada
 
 
 def launch_in_thread(job_id: str) -> None:

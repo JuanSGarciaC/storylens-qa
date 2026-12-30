@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy import Engine
 from sqlmodel import Session
 
+from app.api import job_runner
 from app.api.deps import get_job_launcher, get_llm
 from app.application.import_jobs import run_job
 from app.domain.entities.import_job import JobStatus
@@ -188,3 +189,59 @@ def test_deleting_project_removes_its_jobs(client, launched):
     created = start(client, make_csv(2)).json()["id"]
     assert client.delete(f"/api/v1/projects/{client.project_id}").status_code == 204
     assert client.get(f"/api/v1/import-jobs/{created}").status_code == 404
+
+
+def test_a_database_error_in_one_row_does_not_leave_the_job_running(client, engine, launched):
+    """Borrar una historia mientras se analiza rompe su guardado, no el resto del trabajo."""
+
+    class DeletesTheStory:
+        def __init__(self, stories: SqlStoryRepository) -> None:
+            self.stories = stories
+
+        def analyze_story(self, story, rules):
+            if story.title == "Historia 1":
+                with engine.connect() as connection:
+                    connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+                for stored in self.stories.list_stories(client.project_id):
+                    self.stories.delete_story(stored.id)
+            raise LLMUnavailableError("sin cuota")
+
+    def launch(job_id: str) -> None:
+        with Session(engine) as session:
+            stories = SqlStoryRepository(session)
+            run_job(
+                SqlImportJobRepository(session),
+                stories,
+                SqlProjectRepository(session),
+                DeletesTheStory(stories),  # type: ignore[arg-type]
+                job_id,
+            )
+
+    app.dependency_overrides[get_llm] = lambda: DeletesTheStory
+    app.dependency_overrides[get_job_launcher] = lambda: launch
+    detail = job(client, start(client, make_csv(2), use_ai="true").json()["id"])
+    assert (detail["status"], detail["done"], detail["failed"]) == ("partial", 1, 1)
+
+
+def test_a_retry_while_the_cancelled_job_is_still_stopping_is_not_lost(engine, monkeypatch):
+    calls = []
+
+    def fake_run_job(*args) -> None:
+        calls.append(args[-1])
+        if len(calls) == 1:
+            job_runner.run_now("job-1")  # el reintento llega con el hilo anterior aún vivo
+
+    monkeypatch.setattr(job_runner, "get_engine", lambda: engine)
+    monkeypatch.setattr(job_runner, "run_job", fake_run_job)
+    job_runner.run_now("job-1")
+    assert calls == ["job-1", "job-1"]
+    assert not job_runner._running
+
+
+def test_oversized_upload_is_rejected_before_reading_it(anon_client, client):
+    # Sin sesión sería 401: el 413 prueba que se corta por Content-Length, antes de procesarlo.
+    response = anon_client.post(
+        f"/api/v1/projects/{client.project_id}/import-jobs",
+        files={"file": ("jira.csv", b"x" * 1_300_000, "text/csv")},
+    )
+    assert response.status_code == 413

@@ -142,7 +142,9 @@ def create_app() -> FastAPI:
     async def limit_upload_size(request: Request, call_next):  # type: ignore[no-untyped-def]
         """Rechaza subidas enormes antes de procesarlas (según Content-Length) y añade
         cabeceras de seguridad básicas a todas las respuestas."""
-        if request.url.path.endswith(("/stories/import", "/stories/import:confirm")):
+        if request.url.path.endswith(
+            ("/stories/import", "/stories/import:confirm", "/import-jobs")
+        ):
             declared = request.headers.get("content-length", "")
             if declared.isdigit() and int(declared) > 1_200_000:
                 return problem(413, "Archivo demasiado grande", "El archivo supera 1 MB")
