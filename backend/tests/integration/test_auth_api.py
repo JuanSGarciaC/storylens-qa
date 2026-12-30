@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
-from app.application.auth import ensure_owner
+from app.application.auth import LoginThrottle, ensure_owner
 from app.config import get_settings
 from app.infrastructure.persistence.sql_users import SqlUserRepository
 
@@ -50,6 +50,23 @@ def test_failures_from_one_ip_do_not_lock_the_owner_out_elsewhere(anon_client: T
 
     assert login(attacker).status_code == 429
     assert login(anon_client).status_code == 200  # el dueño, desde su IP, sigue entrando
+
+
+def test_spaces_or_case_in_the_email_do_not_bypass_the_lock(anon_client: TestClient) -> None:
+    variants = [EMAIL, f" {EMAIL}", f"  {EMAIL}", f"{EMAIL} ", EMAIL.upper(), f"\t{EMAIL}"]
+    codes = [login(anon_client, email=email, password="mala").status_code for email in variants]
+    assert codes == [401] * 5 + [429]
+
+
+def test_throttle_forgets_expired_and_never_failed_keys() -> None:
+    now = [0.0]
+    throttle = LoginThrottle(window_seconds=60, clock=lambda: now[0])
+    for n in range(100):
+        throttle.is_locked(f"consulta-{n}")
+        throttle.record_failure(f"fallo-{n}")
+    now[0] = 61
+    throttle.record_failure("nuevo")
+    assert len(throttle._failures) == 1  # si no, probar correos al azar llenaría la memoria
 
 
 def test_forged_forwarded_for_does_not_bypass_the_lock(
