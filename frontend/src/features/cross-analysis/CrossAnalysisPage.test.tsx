@@ -82,6 +82,14 @@ describe("CrossAnalysisPage", () => {
     expect(screen.getByText(/revisar a mano: cifras distintas/)).toBeVisible();
   });
 
+  it("una historia sin título sigue teniendo un enlace con texto", async () => {
+    setup(report({ stories: [{ id: "a", title: "" }], without_cases: ["a"] }));
+    const links = await screen.findAllByRole("link", {
+      name: "Historia sin título",
+    });
+    expect(links.length).toBeGreaterThan(1);
+  });
+
   it("explica el riesgo por épica con los conteos reales", async () => {
     setup(report());
     const table = await screen.findByRole("table", {

@@ -32,6 +32,8 @@ export function RouteError() {
           ? error.message
           : "Algo salió mal al mostrar esta pantalla."
       }
+      // Tras un despliegue, la pestaña abierta pide archivos que ya no existen: recargar lo arregla.
+      onRetry={() => window.location.reload()}
     />
   );
 }

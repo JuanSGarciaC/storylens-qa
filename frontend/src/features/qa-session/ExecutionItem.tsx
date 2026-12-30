@@ -158,7 +158,7 @@ export function ExecutionItem({
         <section aria-label={`Defecto de ${label}`} className="stack">
           {defect ? (
             <DefectForm
-              key={defect.id + defect.title + defect.ai_assisted}
+              key={JSON.stringify(defect)} // regenerar puede cambiar cualquier campo
               defect={defect}
               readOnly={readOnly}
               busy={busy}

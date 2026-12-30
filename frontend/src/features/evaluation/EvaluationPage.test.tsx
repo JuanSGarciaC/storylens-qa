@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -76,6 +76,7 @@ function setup(
     anonymous?: boolean;
     quota?: number;
     aiConfigured?: boolean;
+    list?: () => Response;
   } = {},
 ) {
   const project = makeProject({ is_demo: options.demo ?? false });
@@ -94,7 +95,9 @@ function setup(
       if (path === "/projects/p1/evaluations" && method === "POST") {
         return json(run({ id: "nuevo", status: "running", processed: 0 }), 202);
       }
-      if (path === "/projects/p1/evaluations") return json(runs);
+      if (path === "/projects/p1/evaluations") {
+        return options.list?.() ?? json(runs);
+      }
       return undefined;
     },
   });
@@ -211,6 +214,29 @@ describe("EvaluationPage", () => {
     await waitFor(() =>
       expect(screen.getByRole("heading", { level: 3 })).toHaveFocus(),
     );
+  });
+
+  it("mientras hay una corrida activa actualiza sin vaciar la pantalla y aguanta un fallo", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const running = run({ id: "r9", status: "running", processed: 3 });
+      let response = () => json([running, AI_RUN, run()]);
+      setup([], { list: () => response() });
+      const base = await screen.findByLabelText("Corrida base");
+      await userEvent.selectOptions(base, "r2");
+
+      response = () => json({ detail: "caída" }, 500);
+      await act(() => vi.advanceTimersByTimeAsync(3000));
+      expect(base).toBeInTheDocument();
+
+      response = () => json([{ ...running, processed: 9 }, AI_RUN, run()]);
+      await act(() => vi.advanceTimersByTimeAsync(3000));
+      expect(await screen.findByText("9 de 16")).toBeInTheDocument();
+      expect(base).toBeInTheDocument();
+      expect(base).toHaveValue("r2");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("sin corridas muestra un estado vacío", async () => {
