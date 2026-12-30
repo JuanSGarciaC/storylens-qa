@@ -276,32 +276,37 @@ class VersionStory:
     criteria: tuple[str, ...]
 
 
-def _key(title: str) -> str:
-    return " ".join(title.casefold().split())
+def _by_key(stories: list[VersionStory]) -> dict[str, list[VersionStory]]:
+    """Agrupa por título; sin título, por descripción. Puede haber varias historias por clave."""
+    groups: dict[str, list[VersionStory]] = {}
+    for story in stories:
+        text = story.title if story.title.strip() else story.description
+        groups.setdefault(" ".join(text.casefold().split()), []).append(story)
+    return groups
 
 
 def compare_versions(old: list[VersionStory], new: list[VersionStory]) -> VersionComparison:
-    """Empareja por título (sin importar mayúsculas ni espacios) y dice qué cambió."""
-    old_by = {_key(s.title): s for s in old}
-    new_by = {_key(s.title): s for s in new}
+    """Empareja por título (sin importar mayúsculas ni espacios) y dice qué cambió.
+
+    Las que repiten título se emparejan en orden y las que sobran cuentan como nuevas o ausentes.
+    """
+    old_by, new_by = _by_key(old), _by_key(new)
     changed = []
     unchanged = 0
-    for key, before in old_by.items():
-        after = new_by.get(key)
-        if after is None:
-            continue
-        what = []
-        if before.description.strip() != after.description.strip():
-            what.append("descripción")
-        if before.criteria != after.criteria:
-            what.append("criterios de aceptación")
-        if what:
-            changed.append((before.id, after.id, what))
-        else:
-            unchanged += 1
+    for key, group in old_by.items():
+        for before, after in zip(group, new_by.get(key, []), strict=False):
+            what = []
+            if before.description.strip() != after.description.strip():
+                what.append("descripción")
+            if before.criteria != after.criteria:
+                what.append("criterios de aceptación")
+            if what:
+                changed.append((before.id, after.id, what))
+            else:
+                unchanged += 1
     return VersionComparison(
-        added=[s.id for k, s in new_by.items() if k not in old_by],
-        removed=[s.id for k, s in old_by.items() if k not in new_by],
+        added=[s.id for k, group in new_by.items() for s in group[len(old_by.get(k, [])) :]],
+        removed=[s.id for k, group in old_by.items() for s in group[len(new_by.get(k, [])) :]],
         changed=changed,
         unchanged=unchanged,
     )

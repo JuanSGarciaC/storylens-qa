@@ -149,3 +149,19 @@ def test_version_comparison_matches_by_title():
     assert result.unchanged == 1
     assert result.added == ["6"] and result.removed == ["3"]
     assert result.changed == [("2", "5", ["descripción", "criterios de aceptación"])]
+
+
+def test_version_comparison_counts_stories_with_repeated_or_empty_titles():
+    old = [
+        VersionStory("1", "Login", "Entrar", ()),
+        VersionStory("2", "Login", "Entrar con huella", ()),
+        VersionStory("3", "", "Pagar", ()),
+        VersionStory("4", "", "Cobrar", ()),
+    ]
+    new = [
+        VersionStory("5", "Login", "Entrar", ()),
+        VersionStory("6", "", "Cobrar", ()),
+    ]
+    result = compare_versions(old, new)
+    assert result.unchanged == 2 and result.changed == [] and result.added == []
+    assert result.removed == ["2", "3"]

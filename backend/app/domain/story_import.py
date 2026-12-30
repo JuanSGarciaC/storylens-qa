@@ -190,15 +190,19 @@ def suggest_mapping(headers: list[str]) -> dict[str, str | None]:
     mapping: dict[str, str | None] = {name: None for name in FIELDS}
     normalized = {h: _normalize(h) for h in headers}
     for name in FIELDS:
+        synonyms = SYNONYMS[name]
+        ranked: list[tuple[int, str]] = []
         for header, norm in normalized.items():
             if header in mapping.values():
                 continue
             base = re.sub(r"\s*\(\d+\)$", "", norm)  # «Description (2)» se trata como «Description»
-            exact = base in SYNONYMS[name]
-            custom = name == "acceptance_criteria" and any(s in base for s in SYNONYMS[name][:2])
-            if exact or custom:
-                mapping[name] = header
-                break
+            if base in synonyms:
+                ranked.append((synonyms.index(base), header))
+            elif name == "acceptance_criteria" and any(s in base for s in synonyms[:2]):
+                ranked.append((len(synonyms), header))
+        if ranked:
+            # Manda el orden de los sinónimos («key» antes que «id»), no el de las columnas.
+            mapping[name] = min(ranked, key=lambda r: r[0])[1]
     return mapping
 
 

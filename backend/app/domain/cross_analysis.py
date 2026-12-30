@@ -138,6 +138,10 @@ def _numbers(text: str) -> dict[str, set[str]]:
     return found
 
 
+def _affirms(folded: str) -> bool:
+    return bool(AFFIRMATION.search(NEGATION.sub(" ", folded)))  # «no debe» también contiene «debe»
+
+
 def find_contradictions(
     stories: list[StoryFacts], duplicates: list[DuplicatePair]
 ) -> list[ContradictionHint]:
@@ -159,9 +163,7 @@ def find_contradictions(
                     mine, theirs = sorted(na[unit]), sorted(nb[unit])
                     reasons.append(f"cifras distintas para «{unit}»: {mine} frente a {theirs}")
             fa, fb = _fold(a.text), _fold(b.text)
-            if (NEGATION.search(fa) and AFFIRMATION.search(fb)) or (
-                NEGATION.search(fb) and AFFIRMATION.search(fa)
-            ):
+            if (NEGATION.search(fa) and _affirms(fb)) or (NEGATION.search(fb) and _affirms(fa)):
                 reasons.append("una exige lo que la otra prohíbe")
             if reasons:
                 hints.append(

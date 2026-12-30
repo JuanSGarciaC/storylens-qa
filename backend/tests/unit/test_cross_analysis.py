@@ -103,3 +103,11 @@ def test_stories_without_accepted_cases_are_listed():
 def test_empty_project():
     result = analyze_project([])
     assert result.total_stories == 0 and result.epic_risks == [] and result.duplicates == []
+
+
+def test_two_stories_that_forbid_the_same_do_not_contradict_each_other():
+    stories = [
+        story("a", "Compartir clave", "El usuario no debe compartir su clave por correo"),
+        story("b", "Compartir clave por chat", "El usuario no debe compartir su clave por chat"),
+    ]
+    assert find_contradictions(stories, []) == []

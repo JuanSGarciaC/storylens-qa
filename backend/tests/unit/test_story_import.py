@@ -163,3 +163,14 @@ def test_mapping_must_point_to_existing_columns():
 
 def test_split_criteria_strips_bullets_and_blank_lines():
     assert split_criteria("- uno\n\n2) dos\n* tres\n#  cuatro") == ("uno", "dos", "tres", "cuatro")
+
+
+def test_jira_key_wins_over_the_numeric_id_whatever_the_column_order():
+    # La API de Jira manda «id» antes que «key»; las dependencias se detectan por la clave.
+    assert suggest_mapping(["id", "key", "summary"])["key"] == "key"
+    assert suggest_mapping(["Nombre", "Issue id", "Issue key", "Summary"]) == {
+        "title": "Summary",
+        "description": None,
+        "acceptance_criteria": None,
+        "key": "Issue key",
+    }
