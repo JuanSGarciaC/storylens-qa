@@ -69,6 +69,8 @@ class SqlEvaluationRepository:
         details: dict[str, Any] | None = None,
         note: str | None = None,
     ) -> None:
+        # Si falló un guardado anterior, la sesión no admite nada más hasta deshacerlo.
+        self._session.rollback()
         row = self._session.get(EvaluationRunRow, run_id)
         if row is None:
             return

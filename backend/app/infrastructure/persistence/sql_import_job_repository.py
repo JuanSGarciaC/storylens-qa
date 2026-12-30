@@ -123,6 +123,8 @@ class SqlImportJobRepository:
         error: str = "",
         ai_status: str | None = None,
     ) -> None:
+        # Si falló un guardado anterior, la sesión no admite nada más hasta deshacerlo.
+        self._session.rollback()
         row = self._session.get(ImportItemRow, item_id)
         if row is None:
             return

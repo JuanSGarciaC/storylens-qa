@@ -2,13 +2,16 @@ from collections.abc import Iterator
 
 import pytest
 from sqlalchemy import Engine
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
 
 from app.api.deps import get_evaluation_launcher, get_llm
 from app.application.evaluations import HOLDOUT_NOTE, ensure_demo_run, execute_run
 from app.domain.entities import AIStatus
+from app.domain.entities.evaluation import EvaluationMode, EvaluationStatus
 from app.domain.ports import LLMAnalysis, LLMUnavailableError
 from app.infrastructure.evaluation.golden import HOLDOUT_PATH, load_golden
+from app.infrastructure.persistence.models import EvaluationRunRow
 from app.infrastructure.persistence.sql_evaluation_repository import SqlEvaluationRepository
 from app.main import app
 
@@ -163,3 +166,16 @@ def test_deleting_the_project_removes_its_evaluations(client, sync_eval):
 
 def test_ai_status_enum_is_what_the_runner_compares_against():
     assert str(AIStatus.OK) == "ok"
+
+
+def test_a_run_can_be_marked_failed_after_a_database_error(client, engine):
+    with Session(engine) as session:
+        repo = SqlEvaluationRepository(session)
+        run = repo.create_run(client.project_id, EvaluationMode.RULES, "test", 1, "v1")
+        session.add(EvaluationRunRow(id="incompleta"))
+        with pytest.raises(IntegrityError):
+            session.commit()
+        # Si no se guardara, la corrida quedaría «en curso» y bloquearía las siguientes.
+        repo.update_run(run.id, status=EvaluationStatus.FAILED)
+        stored = repo.get_run(run.id)
+        assert stored is not None and stored.status is EvaluationStatus.FAILED
