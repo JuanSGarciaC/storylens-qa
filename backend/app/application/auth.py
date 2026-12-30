@@ -1,6 +1,6 @@
 import secrets
+import threading
 import time
-from collections import defaultdict, deque
 from collections.abc import Callable
 
 from app.domain.auth import hash_password, verify_password
@@ -26,24 +26,27 @@ class LoginThrottle:
         self._max = max_failures
         self._window = window_seconds
         self._clock = clock
-        self._failures: dict[str, deque[float]] = defaultdict(deque)
+        self._failures: dict[str, list[float]] = {}
+        self._lock = threading.Lock()
 
-    def _recent(self, key: str) -> deque[float]:
-        failures = self._failures[key]
+    def _recent(self, key: str) -> list[float]:
         now = self._clock()
-        while failures and now - failures[0] >= self._window:
-            failures.popleft()
-        return failures
+        return [at for at in self._failures.get(key, []) if now - at < self._window]
 
     def is_locked(self, email: str) -> bool:
         return len(self._recent(email.strip().lower())) >= self._max
 
     def record_failure(self, email: str) -> None:
         key = email.strip().lower()
-        self._recent(key).append(self._clock())
+        with self._lock:
+            # Olvida las claves caducadas: probar correos al azar no debe llenar la memoria.
+            alive = {k: recent for k in self._failures if (recent := self._recent(k))}
+            alive[key] = [*alive.get(key, []), self._clock()]
+            self._failures = alive
 
     def reset(self, email: str) -> None:
-        self._failures.pop(email.strip().lower(), None)
+        with self._lock:
+            self._failures.pop(email.strip().lower(), None)
 
 
 def ensure_owner(

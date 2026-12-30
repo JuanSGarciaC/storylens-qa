@@ -19,7 +19,8 @@ def login(payload: LoginIn, request: Request, response: Response, users: Users) 
     # Por IP y correo: si fuera solo por correo, cualquiera que lo conozca bloquearía al dueño.
     trusted = request.headers.get(settings.client_ip_header) if settings.client_ip_header else None
     ip = trusted or (request.client.host if request.client else "")
-    key = f"{ip}|{payload.email}"
+    # Igual que al buscar la cuenta: « correo» y «correo» son la misma y comparten el contador.
+    key = f"{ip}|{payload.email.strip().lower()}"
     if throttle.is_locked(key):
         return problem(429, "Demasiados intentos", "Espera unos minutos antes de volver a intentar")
     user = authenticate(users, payload.email, payload.password)
