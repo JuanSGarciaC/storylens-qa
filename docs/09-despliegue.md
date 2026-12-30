@@ -45,8 +45,23 @@ planes gratuitos cambian, revísalas antes de replicarlo.
    `neonctl connection-string --pooled`. La URL se guarda fuera del repositorio.
 2. Render: *New → Blueprint* sobre este repositorio. [`render.yaml`](../render.yaml) define el
    servicio; Render genera `SESSION_SECRET` y `OWNER_PASSWORD`, y pide `DATABASE_URL` y
-   `OWNER_EMAIL`. Cada cambio en `main` se despliega solo.
+   `OWNER_EMAIL`.
 3. Al arrancar, la app aplica las migraciones y siembra el proyecto demo si no existe.
+
+**Comprobar qué versión está publicada.** No des por hecho que un cambio en `main` ya está en
+producción: el 2026-12-29 la demo seguía sirviendo una compilación del 2026-11-13 aunque el panel de
+Render decía «Live» (causa sin determinar). Compara el commit que responde el servicio con `main`:
+
+```bash
+curl -s https://storylens-qa.onrender.com/api/v1/health   # campo "commit"
+git ls-remote https://github.com/JuanSGarciaC/storylens-qa refs/heads/main
+```
+
+Si no coinciden, o si la respuesta no trae `commit` (compilación anterior a ese campo), revisa en el
+panel de Render, dentro del servicio, el historial (*Deploys*) y, en *Settings*, la rama y
+*Auto-Deploy*. Un servicio creado a partir de la URL pública del repositorio, sin conectar la cuenta
+de GitHub, [no se despliega solo](https://render.com/docs/deploys): hay que usar *Manual Deploy →
+Deploy latest commit*.
 
 Decisiones que lo hacen funcionar gratis:
 

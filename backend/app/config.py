@@ -8,6 +8,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     app_env: str = "development"
+    # Commit desplegado: Render define RENDER_GIT_COMMIT en cada servicio; en local no existe.
+    render_git_commit: str | None = None
     cors_origins: str = "http://localhost:5173"
     max_story_chars: int = 10_000
     database_url: str = "sqlite:///./storylens.db"
