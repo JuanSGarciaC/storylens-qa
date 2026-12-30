@@ -37,6 +37,13 @@ TECHNIQUE_HELP: dict[Technique, str] = {
 _DATA_TAG = re.compile(r"</?\s*(historia|defecto)\s*>", re.IGNORECASE)
 
 
+def _clean(text: str) -> str:
+    # Hasta que no quede ninguna: al quitar la de dentro, «</his</historia>toria>» forma otra.
+    while (cleaned := _DATA_TAG.sub("", text)) != text:
+        text = cleaned
+    return text.strip()
+
+
 @lru_cache
 def _load(name: str, version: str) -> str:
     return (PROMPTS_DIR / name / f"{version}.md").read_text(encoding="utf-8")
@@ -61,18 +68,14 @@ def build_gherkin_prompt() -> str:
 def build_story_prompt(story: Story) -> str:
     """Arma el contenido a analizar. Quita etiquetas <historia> internas para que el texto
     del usuario no pueda cerrar el bloque de datos y colar instrucciones."""
-
-    def clean(text: str) -> str:
-        return _DATA_TAG.sub("", text).strip()
-
-    criteria = "\n".join(f"{i}. {clean(c)}" for i, c in enumerate(story.acceptance_criteria, 1))
+    criteria = "\n".join(f"{i}. {_clean(c)}" for i, c in enumerate(story.acceptance_criteria, 1))
     parts = [
-        f"Título: {clean(story.title)}",
-        f"Descripción: {clean(story.description)}",
+        f"Título: {_clean(story.title)}",
+        f"Descripción: {_clean(story.description)}",
         f"Criterios:\n{criteria}" if criteria else "Criterios: (ninguno)",
     ]
     if story.notes.strip():
-        parts.append(f"Notas: {clean(story.notes)}")
+        parts.append(f"Notas: {_clean(story.notes)}")
     return "<historia>\n" + "\n".join(parts) + "\n</historia>"
 
 
@@ -81,22 +84,19 @@ def build_defect_system_prompt() -> str:
 
 
 def build_defect_prompt(context: DefectContext) -> str:
-    def clean(text: str) -> str:
-        return _DATA_TAG.sub("", text).strip()
-
     case = context.case
     lines = [
         "<defecto>",
-        f"Historia: {clean(context.story_title)}",
-        f"Caso de prueba: {clean(case.title)}",
-        f"Precondiciones: {clean(case.preconditions)}",
+        f"Historia: {_clean(context.story_title)}",
+        f"Caso de prueba: {_clean(case.title)}",
+        f"Precondiciones: {_clean(case.preconditions)}",
         "Pasos:",
-        *(f"{i}. {clean(step)}" for i, step in enumerate(case.steps, 1)),
-        f"Resultado esperado: {clean(case.expected_result)}",
-        f"Resultado obtenido (según el analista): {clean(context.actual_result)}",
-        f"Notas del analista: {clean(context.notes)}",
-        f"Ambiente: {clean(context.environment)}",
-        f"Build: {clean(context.build_version)}",
+        *(f"{i}. {_clean(step)}" for i, step in enumerate(case.steps, 1)),
+        f"Resultado esperado: {_clean(case.expected_result)}",
+        f"Resultado obtenido (según el analista): {_clean(context.actual_result)}",
+        f"Notas del analista: {_clean(context.notes)}",
+        f"Ambiente: {_clean(context.environment)}",
+        f"Build: {_clean(context.build_version)}",
         "</defecto>",
     ]
     return "\n".join(lines)
