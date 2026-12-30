@@ -48,6 +48,8 @@ class SqlImportJobRepository:
                 updated_at=now,
             )
         )
+        # Sin relationship(), SQLAlchemy no sabe que el trabajo va antes que sus filas.
+        self._session.flush()
         for item in items:
             self._session.add(
                 ImportItemRow(

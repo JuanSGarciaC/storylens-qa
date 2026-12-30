@@ -68,6 +68,7 @@ class SqlSessionRepository:
             started_at=_now(),
         )
         self._db.add(row)
+        self._db.flush()  # sin relationship(), SQLAlchemy no sabe que la sesión va primero
         for position, (phase, text) in enumerate(checklist):
             self._db.add(
                 ChecklistRow(
