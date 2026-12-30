@@ -25,6 +25,16 @@ def test_rejects_empty_and_too_long_name(client: TestClient) -> None:
         assert response.status_code == 422, name
 
 
+def test_rejects_a_lone_unicode_surrogate(client: TestClient) -> None:
+    """El 422 repetía el texto recibido y fallaba al codificarlo: salía un 500."""
+    response = client.post(
+        "/api/v1/projects",
+        content=b'{"name": "a\\ud800"}',
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 422
+
+
 def test_unknown_project_returns_404(client: TestClient) -> None:
     assert client.get("/api/v1/projects/no-existe").status_code == 404
     assert client.patch("/api/v1/projects/no-existe", json={"name": "x"}).status_code == 404

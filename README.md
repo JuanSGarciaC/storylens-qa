@@ -192,7 +192,7 @@ Más detalle: [guía de desarrollo](docs/08-guia-de-desarrollo.md) · [despliegu
 | Extremo a extremo (Playwright + axe, WCAG 2.1 AA) | `cd frontend && npm run test:e2e` |
 | Evaluación de la IA | pantalla «Evaluación de la IA» o `python evaluation/run_eval.py [--ai]` |
 
-Cifras actuales: pasan 435 pruebas de backend y 237 de frontend (24 archivos); aparte hay 9 escenarios de extremo a extremo. Ninguna prueba llama a Gemini. La integración continua ejecuta todo lo anterior en cada cambio y busca secretos en el historial.
+Cifras actuales: pasan 436 pruebas de backend y 237 de frontend (24 archivos); aparte hay 9 escenarios de extremo a extremo. Ninguna prueba llama a Gemini. La integración continua ejecuta todo lo anterior en cada cambio y busca secretos en el historial.
 
 ## Evaluación de la IA
 
