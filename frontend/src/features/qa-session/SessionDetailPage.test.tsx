@@ -21,10 +21,8 @@ const ENTRY = "/p/p1/stories/s1/sessions/qs1";
 
 function setup(options: SessionOptions = {}) {
   const sessions = options.sessions ?? (options.closed ? [] : [makeSession()]);
-  const out = setupSessions(<SessionDetailPage />, ENTRY, {
-    ...options,
-    sessions,
-  });
+  options.sessions = sessions;
+  const out = setupSessions(<SessionDetailPage />, ENTRY, options);
   return { ...out, session: sessions[0] };
 }
 
@@ -314,6 +312,41 @@ describe("SessionDetailPage", () => {
         ).getByLabelText("Título del defecto"),
       ).toHaveValue("Mi título corregido"),
     );
+  });
+
+  it("al regenerar con el mismo título se ven los datos nuevos, no los anteriores", async () => {
+    const { session } = setup();
+    await saveResult("failed");
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: `Redactar defecto de ${CASE}`,
+      }),
+    );
+    await screen.findByRole("form", { name: "Borrador de defecto" });
+    session.executions[0].actual_result = "Se descontó dos veces";
+    await userEvent.click(
+      screen.getByRole("button", { name: `Regenerar defecto de ${CASE}` }),
+    );
+    await waitFor(() =>
+      expect(
+        within(
+          screen.getByRole("form", { name: "Borrador de defecto" }),
+        ).getByLabelText("Resultado obtenido"),
+      ).toHaveValue("Se descontó dos veces"),
+    );
+  });
+
+  it("si se guarda la nota pero falla la recarga, avisa y no invita a repetirla", async () => {
+    const options: SessionOptions = {};
+    setup(options);
+    const note = await screen.findByLabelText("Nueva nota");
+    await userEvent.type(note, "Error 500");
+    options.fails = /GET \/qa-sessions\/qs1$/;
+    await userEvent.click(
+      screen.getByRole("button", { name: `Agregar nota a ${CASE}` }),
+    );
+    expect(await screen.findByText(/Se guardó, pero/)).toBeInTheDocument();
+    expect(note).toHaveValue("");
   });
 
   it("si la IA falla usa la plantilla y lo avisa", async () => {

@@ -65,7 +65,9 @@ function Report({
   projectId: string;
   data: CrossAnalysis;
 }) {
-  const titles = new Map(data.stories.map((s) => [s.id, s.title]));
+  const titles = new Map(
+    data.stories.map((s) => [s.id, s.title || "Historia sin título"]),
+  );
   const link = (id: string) => (
     <StoryLink projectId={projectId} id={id} titles={titles} />
   );

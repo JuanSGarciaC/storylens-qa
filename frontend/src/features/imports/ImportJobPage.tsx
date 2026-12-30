@@ -251,10 +251,10 @@ export function ImportJobPage() {
                       <Link
                         to={`/p/${projectId}/stories/${item.story_id}/analysis`}
                       >
-                        {item.title}
+                        {item.title || "Historia sin título"}
                       </Link>
                     ) : (
-                      item.title
+                      item.title || "Historia sin título"
                     )}
                     {item.key && <span className="mono"> {item.key}</span>}
                   </td>

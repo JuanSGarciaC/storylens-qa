@@ -87,6 +87,14 @@ describe("ImportJobPage", () => {
     vi.unstubAllGlobals();
   });
 
+  it("una historia sin título sigue teniendo un enlace con texto", async () => {
+    const [item] = jobDetail().items;
+    setup(() => json(jobDetail({ items: [{ ...item, title: "" }] })));
+    expect(
+      await screen.findByRole("link", { name: "Historia sin título" }),
+    ).toBeInTheDocument();
+  });
+
   it("muestra el avance, consulta sola y se detiene al terminar", async () => {
     const { gets } = setup((n) =>
       n === 1

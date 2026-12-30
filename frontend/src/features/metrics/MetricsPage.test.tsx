@@ -89,7 +89,11 @@ const MATRIX: TraceabilityMatrix = {
 };
 
 function setup(
-  options: { matrix?: TraceabilityMatrix; versions?: number } = {},
+  options: {
+    matrix?: TraceabilityMatrix;
+    versions?: number;
+    versionsFail?: boolean;
+  } = {},
 ) {
   const project = makeProject();
   const versions = Array.from({ length: options.versions ?? 0 }, (_, i) =>
@@ -104,7 +108,11 @@ function setup(
       if (path.startsWith("/projects/p1/traceability-matrix")) {
         return json(options.matrix ?? MATRIX);
       }
-      if (path === "/projects/p1/versions") return json(versions);
+      if (path === "/projects/p1/versions") {
+        return options.versionsFail
+          ? json({ detail: "Sin conexión con la base" }, 500)
+          : json(versions);
+      }
       if (path.startsWith("/projects/p1/version-comparison")) {
         return json({
           added: [{ id: "n1", title: "Perfil" }],
@@ -199,6 +207,23 @@ describe("MetricsPage", () => {
     setup({ versions: 1 });
     expect(
       await screen.findByText(/hacen falta al menos dos/),
+    ).toBeInTheDocument();
+  });
+
+  it("si no se pueden cargar las versiones lo dice, no que falten", async () => {
+    setup({ versionsFail: true });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Sin conexión con la base",
+    );
+    expect(screen.queryByText(/hacen falta/)).not.toBeInTheDocument();
+  });
+
+  it("una historia sin título sigue teniendo un enlace con texto", async () => {
+    setup({
+      matrix: { total: 1, rows: [{ ...MATRIX.rows[0], story_title: "" }] },
+    });
+    expect(
+      await screen.findByRole("link", { name: "Historia sin título" }),
     ).toBeInTheDocument();
   });
 

@@ -61,7 +61,13 @@ function SessionView({
     let notice = "";
     try {
       await change((text) => (notice = text));
-      data.set(await api.getSession(sessionId));
+      try {
+        data.set(await api.getSession(sessionId));
+      } catch {
+        // Ya se guardó: tratarlo como error invitaría a repetirlo y duplicaría la evidencia.
+        notice =
+          "Se guardó, pero no se pudo actualizar la pantalla. Recarga la página para verlo.";
+      }
       if (notice) setWhere({ key, kind: "notice", text: notice });
       return true;
     } catch (e) {

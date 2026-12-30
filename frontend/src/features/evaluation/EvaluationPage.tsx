@@ -172,8 +172,10 @@ function RunSummary({ run }: { run: EvaluationRun }) {
 function Comparison({ runs }: { runs: EvaluationRun[] }) {
   const finished = runs.filter((r) => r.status !== "running");
   // Por defecto: la más antigua (base) contra la más reciente; la lista llega de nueva a vieja.
-  const [aId, setAId] = useState(finished.at(-1)?.id ?? "");
-  const [bId, setBId] = useState(finished.length > 1 ? finished[0].id : "");
+  const [chosenA, setAId] = useState<string>();
+  const [chosenB, setBId] = useState<string>();
+  const aId = chosenA ?? finished.at(-1)?.id ?? "";
+  const bId = chosenB ?? finished[0]?.id ?? "";
   const a = finished.find((r) => r.id === aId);
   const b = finished.find((r) => r.id === bId);
   const rows = a && b ? compareRuns(a, b) : [];
@@ -264,13 +266,23 @@ export function EvaluationPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const active = runs.data?.some((r) => r.status === "running") ?? false;
-  const reload = runs.reload;
+  const setRuns = runs.set;
 
   useEffect(() => {
     if (!active) return;
-    const timer = setInterval(reload, POLL_MS);
-    return () => clearInterval(timer);
-  }, [active, reload]);
+    let current = true;
+    // Sin `reload`: vaciaría la pantalla en cada consulta. Si una falla, se prueba en la siguiente.
+    const timer = setInterval(() => {
+      api.listEvaluations(projectId).then(
+        (next) => current && setRuns(next),
+        () => {},
+      );
+    }, POLL_MS);
+    return () => {
+      current = false;
+      clearInterval(timer);
+    };
+  }, [active, projectId, setRuns]);
 
   if (!project) return <Spinner label="Cargando proyecto…" />;
   if (runs.loading && !runs.data) {

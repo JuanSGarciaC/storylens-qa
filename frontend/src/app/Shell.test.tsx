@@ -206,6 +206,21 @@ describe("Shell", () => {
     ).toBeVisible();
   });
 
+  it("si una pantalla no se puede cargar ofrece reintentar", async () => {
+    stubApi();
+    stubWidth(false);
+    function Boom(): never {
+      throw new TypeError("Failed to fetch dynamically imported module");
+    }
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    renderAt("/", [
+      { path: "/", element: <Boom />, errorElement: <RouteError /> },
+    ]);
+    expect(
+      await screen.findByRole("button", { name: "Reintentar" }),
+    ).toBeVisible();
+  });
+
   it("Ctrl+K abre la paleta, filtra y Enter navega; Esc devuelve el foco", async () => {
     stubApi();
     stubWidth(false);

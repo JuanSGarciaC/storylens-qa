@@ -28,6 +28,7 @@ const KEY_LABEL: Record<string, string> = {
   blocked: "Bloqueado",
   critical: "Crítico",
   low: "Baja",
+  trivial: "Trivial",
 };
 
 const RESULT_LABEL: Record<string, string> = {
@@ -161,7 +162,7 @@ function Matrix({ projectId }: { projectId: string }) {
               <tr key={`${row.story_id}-${row.criterion_index}`}>
                 <td className="table__title">
                   <Link to={`/p/${projectId}/stories/${row.story_id}/tests`}>
-                    {row.story_title}
+                    {row.story_title || "Historia sin título"}
                   </Link>
                 </td>
                 <td className="table__title">
@@ -221,7 +222,10 @@ function Versions({ projectId }: { projectId: string }) {
     `compare:${projectId}:${from}:${to}`,
   );
   if (versions.loading) return <Spinner label="Cargando versiones…" />;
-  const list = versions.data ?? [];
+  if (versions.error || !versions.data) {
+    return <ErrorNotice message={versions.error} onRetry={versions.reload} />;
+  }
+  const list = versions.data;
   if (list.length < 2) {
     return (
       <p>
@@ -265,12 +269,14 @@ function Versions({ projectId }: { projectId: string }) {
           <ul>
             {result.added.map((s) => (
               <li key={`a${s.id}`}>
-                <Badge tone="ok">Nueva</Badge> {s.title}
+                <Badge tone="ok">Nueva</Badge>{" "}
+                {s.title || "Historia sin título"}
               </li>
             ))}
             {result.removed.map((s) => (
               <li key={`r${s.id}`}>
-                <Badge tone="danger">Ya no está</Badge> {s.title}
+                <Badge tone="danger">Ya no está</Badge>{" "}
+                {s.title || "Historia sin título"}
               </li>
             ))}
             {result.changed.map((c) => (
