@@ -13,7 +13,8 @@ from app.infrastructure.persistence.migrations import normalize_database_url
 def get_engine() -> Engine:
     url = normalize_database_url(get_settings().database_url)
     connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
-    return create_engine(url, connect_args=connect_args)
+    # Neon cierra las conexiones inactivas: sin pre_ping, la primera petición tras la pausa da 500.
+    return create_engine(url, connect_args=connect_args, pool_pre_ping=True)
 
 
 def init_db(engine: Engine | None = None) -> None:
