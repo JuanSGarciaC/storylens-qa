@@ -1,5 +1,7 @@
+import pytest
 from fastapi.testclient import TestClient
 
+from app.config import get_settings
 from app.main import app
 
 client = TestClient(app)
@@ -10,6 +12,16 @@ def test_health_reports_ai_status_without_leaking_key():
     assert body["status"] == "ok"
     assert isinstance(body["ai_configured"], bool)
     assert "key" not in str(body).lower()
+
+
+def test_health_reports_the_deployed_commit(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.delenv("RENDER_GIT_COMMIT", raising=False)
+    get_settings.cache_clear()
+    assert client.get("/api/v1/health").json()["commit"] is None
+
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "80d8e0c")
+    get_settings.cache_clear()
+    assert client.get("/api/v1/health").json()["commit"] == "80d8e0c"
 
 
 def test_analyze_story_without_criteria_is_not_ready():

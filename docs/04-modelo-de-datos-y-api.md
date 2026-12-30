@@ -131,7 +131,7 @@ Base: `/api/v1`. JSON. Errores con formato **RFC 9457 (Problem Details)**: `type
 |--------|------|-------------|
 | GET | `/analyses/{id}/report?format=md\|pdf` | Reporte de análisis |
 | GET | `/qa-sessions/{id}/report?format=md\|pdf` | Reporte de sesión |
-| GET | `/health` | Estado (incluye si la IA está configurada, sin exponer la key) |
+| GET | `/health` | Estado (incluye si la IA está configurada, sin exponer la key, y el `commit` desplegado; `null` en local) |
 
 ### Ejemplo de respuesta de análisis (contrato)
 

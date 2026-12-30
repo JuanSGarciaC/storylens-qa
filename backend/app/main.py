@@ -169,6 +169,7 @@ def create_app() -> FastAPI:
             "status": "ok",
             "ai_configured": current.ai_configured,
             "ai_quota_remaining_today": remaining,
+            "commit": current.render_git_commit,
         }
 
     app.include_router(auth.router, prefix="/api/v1")
